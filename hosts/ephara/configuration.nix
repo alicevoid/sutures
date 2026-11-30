@@ -292,7 +292,7 @@
     };
     script = ''
       set -uo pipefail
-      # Known-harmless ffmpeg messages, matched in full. Reasons: vault QUIRKS "Downloads".
+      # Known-harmless ffmpeg messages, matched in full. Reasons: vault QUIRKS-APPS "Downloads".
       ignore=(
         -e 'Referenced QT chapter track not found$'
         -e 'Application provided invalid, non monotonically increasing dts to muxer in stream [0-9]+: [0-9]+ >= [0-9]+$'
