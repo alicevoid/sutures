@@ -1,6 +1,7 @@
 """Fit VPinballX.ini to one monitor, then exec the given command."""
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,21 @@ MANAGED = {
     f"{p}{k}".lower()
     for p, *_ in OVERLAYS
     for k in ("X", "Y", "Width", "Height")
+}
+
+# athreOS has only an Iris Xe iGPU and a 3456x2160 panel. kunoros has other hardware.
+# Values are from the PFReflection list in the VPX 10.8 Changelog.txt and the in-game menu order.
+# These are written on every launch, so a change in the in-game menu does not stick. Change them here.
+GRAPHICS_HOSTS = {"athreOS"}
+GRAPHICS = {
+    "AAFactor": 0.5,  # Render at half width and height, then upscale.
+    "MSAASamples": 1,  # 1 = off.
+    "FXAA": 1,  # Fast FXAA.
+    "Sharpen": 1,  # CAS. Offsets the blur from the upscale and FXAA.
+    "SSRefl": 0,
+    "PFReflection": 3,  # Static & Balls. The static part is prerendered once.
+    "DynamicAO": 0,  # Static AO is prerendered, so DisableAO stays at its default.
+    "MaxTexDimension": 2048,
 }
 
 STATE = Path(os.environ.get("PINBALL_STATE_DIR")
@@ -105,8 +121,10 @@ def main():
         # 1 (threaded) breaks the ImGui menu shaders.
         set_keys(INI, "Standalone", {**values, "WindowRenderMode": 0})
         # 1 can leave the window under the GNOME top bar.
+        graphics = GRAPHICS if socket.gethostname() in GRAPHICS_HOSTS else {}
         set_keys(INI, "Player", {"Display": sdl_index(mons, chosen), "FullScreen": 0,
-                                 "WindowPosX": ox, "WindowPosY": oy, "Width": w, "Height": h})
+                                 "WindowPosX": ox, "WindowPosY": oy, "Width": w, "Height": h,
+                                 **graphics})
         print(f"vpx-layout: {chosen[0]} {w}x{h}+{ox}+{oy}, scale {s:.3f}", file=sys.stderr)
     # A table's first launch still uses its own geometry.
     for table_ini in STATE.glob("*/*.ini"):
