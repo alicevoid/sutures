@@ -65,6 +65,7 @@ in
 
     customComponents = with pkgs.home-assistant-custom-components; [
       scheduler # alarm-clock style schedules (pairs with scheduler-card)
+      uix # successor to card-mod, reads card_mod: config as is
     ] ++ [
       tclHome # TCL two-hose portable AC (TCL Home app)
     ];
@@ -72,7 +73,6 @@ in
     # Cards, registered as Lovelace resources automatically
     #   NOTE: only works because `config` below is managed here (not null)
     customLovelaceModules = with pkgs.home-assistant-custom-lovelace-modules; [
-      card-mod # theme anything per card
       mushroom # clean controls, incl. a good climate (AC) card
       scheduler-card
     ];
@@ -100,6 +100,14 @@ in
   #   NOTE: matterjs, not python matter-server: 8.1.2 dies at startup parsing a DCL cert
   services.matterjs-server = {
     enable = true;
+    # Pins the Matter port (random by default, no flag for it) so ephara's firewall opens one port.
+    #   If you change 5540, also change configuration.nix. replace-fail stops the build if an upgrade moves this line.
+    package = pkgs.matterjs-server.overrideAttrs (old: {
+      postInstall = (old.postInstall or "") + ''
+        substituteInPlace $out/lib/matterjs-server/packages/ws-controller/dist/esm/controller/ControllerNode.js \
+          --replace-fail "tcp: true," "tcp: true, port: 5540,"
+      '';
+    });
     extraArgs = [ "--primary-interface=br0" ]; # link-local IPv6 for Matter/Thread (br0 holds the LAN, see configuration.nix)
   };
 

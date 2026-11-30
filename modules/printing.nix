@@ -1,11 +1,10 @@
 { config, pkgs, ... }:
 
 # Epson WF-7840 over driverless IPP.
-#   10.0.0.194 is a DHCP reservation in the router. If you change it there, change host here.
-#   Its mDNS name, EPSON4FBEAC.local, finds it if the address is ever lost.
+#   Found by its mDNS name, so its IP can change. If the printer's hostname changes, change host here.
 
 let
-  host = "10.0.0.194";
+  host = "EPSON4FBEAC.local";
   uri = "ipp://${host}/ipp/print";
 in
 {

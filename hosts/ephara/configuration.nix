@@ -19,7 +19,7 @@
 
   # LAN bridge br0, same name as on pharika so Cilium's devices = [ "br0" ] fits both nodes.
   #   NetworkManager owns it because it learns the Thread route (from the Google TV's router
-  #   advertisements) that Matter needs. The NIC's MAC keeps the DHCP lease on 10.0.0.65.
+  #   advertisements) that Matter needs. IPv4 is static: k3s, NFS and node.nix depend on 10.0.0.65.
   networking.networkmanager.ensureProfiles.profiles = {
     br0 = {
       connection = {
@@ -32,7 +32,11 @@
         stp = false;
         mac-address = "18:66:da:3d:14:f7";
       };
-      ipv4.method = "auto";
+      ipv4 = {
+        method = "manual";
+        address1 = "10.0.0.65/24,10.0.0.1";
+        dns = "75.75.75.75;75.75.76.76;"; # the DNS the router's DHCP hands out
+      };
       ipv6.method = "auto";
     };
     br0-port = {
@@ -50,9 +54,8 @@
   services.tailscale.extraSetFlags = [ "--ssh" ];
 
   # Firewall (nftables). LAN services here; cluster ports are in node.nix.
-  #   The ephemeral range is open on br0 because matterjs picks a random Matter port at each
-  #   start (no option to pin it), and HA binds random UDP ports for discovery. Every sensitive
-  #   port (NFS, VXLAN, metrics, kubelet, statd) sits below the range.
+  #   The UDP ephemeral range is open on br0 because HA binds random UDP ports for discovery.
+  #   Every sensitive port (NFS, VXLAN, metrics, kubelet, statd) sits below the range.
   networking.firewall.enable = true;
   networking.nftables.enable = true;
   networking.firewall.interfaces.br0 = {
@@ -62,9 +65,12 @@
       8095 # Music Assistant UI
       8097 # Music Assistant streams
       8927 # Music Assistant players
+      5540 # Matter, pinned in homeassistant.nix
     ];
-    allowedUDPPorts = [ 1900 ]; # SSDP
-    allowedTCPPortRanges = [ { from = 32768; to = 60999; } ];
+    allowedUDPPorts = [
+      1900 # SSDP
+      5540 # Matter
+    ];
     allowedUDPPortRanges = [ { from = 32768; to = 60999; } ];
   };
   # NFS is v4.2 only (one port); pharika mounts the backups share, athreos comes over the tailnet.
