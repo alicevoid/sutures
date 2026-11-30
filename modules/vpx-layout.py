@@ -17,6 +17,10 @@ OVERLAYS = [
     ("PUPDMDWindow", "left", 664, 896, 504),
     ("B2SBackglass", "right", TOP, 1000, 614),
 ]
+# Written to the table ini. Other tables keep the small default PinMAME window.
+TABLE_OVERLAYS = {
+    "who-dunnit": [("PinMAMEWindow", "left", 664, 896, 224)],
+}
 SIDE = GUTTER + max(ow for *_, ow, _ in OVERLAYS)
 
 # Table inis override VPinballX.ini.
@@ -26,18 +30,17 @@ MANAGED = {
     for k in ("X", "Y", "Width", "Height")
 }
 
-# athreOS has only an Iris Xe iGPU and a 3456x2160 panel. kunoros has other hardware.
-# Values are from the PFReflection list in the VPX 10.8 Changelog.txt and the in-game menu order.
-# These are written on every launch, so a change in the in-game menu does not stick. Change them here.
+# Iris Xe at 3456x2160. Set every launch, so in-game changes do not stick.
 GRAPHICS_HOSTS = {"athreOS"}
 GRAPHICS = {
-    "AAFactor": 0.5,  # Render at half width and height, then upscale.
-    "MSAASamples": 1,  # 1 = off.
-    "FXAA": 1,  # Fast FXAA.
-    "Sharpen": 1,  # CAS. Offsets the blur from the upscale and FXAA.
+    "AAFactor": 0.5,
+    "MSAASamples": 1,  # off
+    "FXAA": 1,  # Fast FXAA
+    "Sharpen": 1,  # CAS
     "SSRefl": 0,
-    "PFReflection": 3,  # Static & Balls. The static part is prerendered once.
-    "DynamicAO": 0,  # Static AO is prerendered, so DisableAO stays at its default.
+    "PFReflection": 3,  # Static & Balls
+    # Static AO prerender segfaults VPX 10.8.0 on The Addams Family.
+    "DisableAO": 1,
     "MaxTexDimension": 2048,
 }
 
@@ -102,18 +105,22 @@ def drop_managed(path):
         path.write_text("".join(keep))
 
 
+def place(overlays, s, ox, oy, w):
+    values = {}
+    for prefix, anchor, y, ow, oh in overlays:
+        sw, sh = round(ow * s), round(oh * s)
+        x = round(GUTTER * s) if anchor == "left" else w - round(GUTTER * s) - sw
+        values.update({f"{prefix}X": ox + x, f"{prefix}Y": oy + round(y * s),
+                       f"{prefix}Width": sw, f"{prefix}Height": sh})
+    return values
+
+
 def main():
     mons = monitors()
     chosen = pick(mons)
     _, ox, oy, w, h, _ = chosen
     s = min(h / REF_H, (w / 2 - CLEAR * h) / SIDE)
-
-    values = {}
-    for prefix, anchor, y, ow, oh in OVERLAYS:
-        sw, sh = round(ow * s), round(oh * s)
-        x = round(GUTTER * s) if anchor == "left" else w - round(GUTTER * s) - sw
-        values.update({f"{prefix}X": ox + x, f"{prefix}Y": oy + round(y * s),
-                       f"{prefix}Width": sw, f"{prefix}Height": sh})
+    values = place(OVERLAYS, s, ox, oy, w)
 
     if INI.exists():
         # Copied read-only from the store.
@@ -129,6 +136,11 @@ def main():
     # A table's first launch still uses its own geometry.
     for table_ini in STATE.glob("*/*.ini"):
         drop_managed(table_ini)
+    for slug, overlays in TABLE_OVERLAYS.items():
+        for vpx in (STATE / slug).glob("*.vpx"):
+            table_ini = vpx.with_suffix(".ini")
+            table_ini.touch()
+            set_keys(table_ini, "Standalone", place(overlays, s, ox, oy, w))
 
     if len(sys.argv) > 1:
         os.execvp(sys.argv[1], sys.argv[1:])
