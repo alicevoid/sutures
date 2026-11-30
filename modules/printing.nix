@@ -11,12 +11,10 @@ in
 {
   services.printing.enable = true;
 
-  # Not hardware.printers.ensurePrinters: it runs lpadmin -m everywhere in cups' ExecStartPost,
-  # so an unreachable printer fails cups.service.
-  # -m everywhere fetches the PPD from the printer, so a timer retries until the printer is on.
-  # The queue is made once; later runs only correct its address, so a changed host above
-  # reaches queues that already exist. To apply new options, run `lpadmin -x WF-7840` and let
-  # the timer remake it.
+  # Not hardware.printers.ensurePrinters: its lpadmin -m everywhere runs in cups' ExecStartPost,
+  #   so an unreachable printer fails cups.service. This timer retries until the printer is on.
+  #   Later runs only correct the queue's address. To apply new options, run
+  #   `lpadmin -x WF-7840` and let the timer remake it.
   systemd.services.printer-wf7840 = {
     description = "Add the WF-7840 CUPS queue";
     requires = [ "cups.service" ];

@@ -5,36 +5,26 @@
   ...
 }:
 
-# Common Modules: 
-#   Every Server should get these
-
 {
-  # Experimental Features 
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
   ];
 
-  # Bootloader 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 3;
 
-  # Networking
   networking.networkmanager.enable = true;
 
-  # Tailscale 
   services.tailscale.enable = true;
 
-  # mDNS local-network resolution:
-  #   NOTE: Servers publish their names (see server.nix)
-
+  # mDNS lookups. Servers also publish their names (server.nix).
   services.avahi = {
     enable = true;
     nssmdns4 = true;
   };
 
-  # Locale & timezone
   time.timeZone = "America/Los_Angeles";
   i18n.defaultLocale = "en_US.UTF-8";
   i18n.extraLocaleSettings = {
@@ -49,7 +39,6 @@
     LC_TIME = "en_US.UTF-8";
   };
 
-  # We're all just different flavors 
   users.users.alice = {
     isNormalUser = true;
     description = "alice";
@@ -66,7 +55,6 @@
   #   over NFS. Pods join it with supplementalGroups: [ 2000 ].
   users.groups.media.gid = 2000;
 
-  # Packages
   nixpkgs.config.allowUnfree = true;
   environment.systemPackages = with pkgs; [
     btop
@@ -99,16 +87,14 @@
     install sctp ${pkgs.coreutils}/bin/false
   '';
 
-  # Zsh
   programs.zsh.enable = true;
 
-  # Nix Helper 
   programs.nh = {
     enable = true;
     flake = "/home/alice/sutures";
   };
 
-  # firefox settings
+  # Keep *.pvc.tools on the split-horizon DNS (see desktop.nix).
   programs.firefox = {
     enable = true;
     policies.DNSOverHTTPS.ExcludedDomains = [ "pvc.tools" ];

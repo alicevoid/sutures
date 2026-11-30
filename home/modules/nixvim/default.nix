@@ -6,7 +6,6 @@
     enable = true;
     defaultEditor = true;
 
-    # ── Theme ────────────────────────────────────────────────────────────────
     colorschemes.catppuccin = {
       enable = true;
       settings = {
@@ -33,7 +32,6 @@
       };
     };
 
-    # ── Options ───────────────────────────────────────────────────────────────
     opts = {
       number = true;
       relativenumber = true;
@@ -63,7 +61,6 @@
       maplocalleader = " ";
     };
 
-    # ── Autocommands ─────────────────────────────────────────────────────────
     autoCmd = [
       # Treesitter-based folding, preserved across sessions
       {
@@ -88,7 +85,8 @@
       }
     ];
 
-    # ── Keymaps ───────────────────────────────────────────────────────────────
+    # If you change a keymap here or in plugins.nix (lsp.keymaps), also change _cheatsheet in
+    #   extraConfigLua and the which-key spec in plugins.nix.
     keymaps = [
       { mode = "n"; key = ";"; action = ":"; options.desc = "Command mode"; }
       { mode = "i"; key = "jk"; action = "<ESC>"; options.desc = "Escape insert mode"; }
@@ -124,7 +122,6 @@
       }
       { mode = "n"; key = "<leader>e"; action = ":NvimTreeFocus<CR>"; options = { silent = true; desc = "Toggle file tree"; }; }
       { mode = "n"; key = "<C-n>"; action = ":NvimTreeToggle<CR>"; options = { silent = true; desc = "Toggle file tree"; }; }
-      # Terminal
       { mode = "n"; key = "<leader>h"; action = "<cmd>ToggleTerm direction=horizontal<CR>"; options = { silent = true; desc = "Horizontal terminal"; }; }
       { mode = "n"; key = "<leader>v"; action = "<cmd>ToggleTerm direction=vertical<CR>"; options = { silent = true; desc = "Vertical terminal"; }; }
       { mode = "n"; key = "<leader>ff"; action = "<cmd>Telescope find_files<CR>"; options.desc = "Find files"; }
@@ -138,23 +135,18 @@
       { mode = "v"; key = ">"; action = ">gv"; options.desc = "Indent right"; }
       { mode = "v"; key = "<A-j>"; action = ":m '>+1<CR>gv=gv"; options = { silent = true; desc = "Move selection down"; }; }
       { mode = "v"; key = "<A-k>"; action = ":m '<-2<CR>gv=gv"; options = { silent = true; desc = "Move selection up"; }; }
-      # Comment toggle
       { mode = "n"; key = "<leader>/"; action.__raw = "function() require('Comment.api').toggle.linewise.current() end"; options = { silent = true; desc = "Toggle comment"; }; }
       { mode = "v"; key = "<leader>/"; action.__raw = "function() require('Comment.api').toggle.linewise(vim.fn.visualmode()) end"; options = { silent = true; desc = "Toggle comment"; }; }
-      # Copy entire file to system clipboard
       { mode = "n"; key = "<C-c>"; action = "<cmd>%y+<CR>"; options = { silent = true; desc = "Copy file to clipboard"; }; }
-      # Surround toggles (visual selection)
       { mode = "v"; key = "<leader>s("; action.__raw = ''function() SurroundToggle("(", ")") end''; options = { silent = true; desc = "Toggle ()"; }; }
       { mode = "v"; key = "<leader>s["; action.__raw = ''function() SurroundToggle("[", "]") end''; options = { silent = true; desc = "Toggle []"; }; }
       { mode = "v"; key = "<leader>s{"; action.__raw = ''function() SurroundToggle("{", "}") end''; options = { silent = true; desc = "Toggle {}"; }; }
       { mode = "v"; key = "<leader>s,"; action.__raw = ''function() SurroundToggle(",", ",") end''; options = { silent = true; desc = "Toggle ,,"; }; }
-      # LSP diagnostics toggle
       { mode = "n"; key = "<leader>lt"; action.__raw = "function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end"; options = { silent = true; desc = "Toggle diagnostics"; }; }
-      # Cheatsheet
       { mode = "n"; key = "<leader>?"; action = "<cmd>Cheatsheet<CR>"; options = { silent = true; desc = "Cheatsheet"; }; }
     ];
 
-    # ── Extra tools (formatters/linters not tied to an LSP server) ────────────
+    # Binaries for conform-nvim and lint in plugins.nix. If you add a tool there, add it here.
     extraPackages = with pkgs; [
       nixfmt
       statix
@@ -164,14 +156,12 @@
       ruff
     ];
 
-    # ── Extra plugins (not yet wrapped as nixvim modules) ─────────────────────
     extraPlugins = with pkgs.vimPlugins; [
       codecompanion-nvim
       markdown-preview-nvim
     ];
 
     extraConfigLua = ''
-      -- ── Cheatsheet ────────────────────────────────────────────────────────────
       local _cheatsheet = {
         { section = "LSP", entries = {
           { "gd",           "Go to definition" },

@@ -5,10 +5,6 @@
   ...
 }:
 
-# Server Modules: 
-#   ALL servers get these 
-#   ...WARNING: this is a BAD IDEA ZONE! brought2u by yours truly
-
 {
   services.openssh = {
     enable = true;

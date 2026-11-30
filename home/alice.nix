@@ -14,7 +14,6 @@
   home.homeDirectory = "/home/alice";
   home.stateVersion = "25.05";
 
-  # zsh config settings
   programs.zsh = {
     enable = true;
     oh-my-zsh = {
@@ -45,7 +44,6 @@
     (cd ${pkgs.inshellisense}/lib/node_modules/@microsoft/inshellisense && run ${pkgs.inshellisense}/bin/is init zsh >/dev/null)
   '';
 
-  # tmux config settings
   programs.tmux = {
     enable = true;
     prefix = "C-b";
@@ -66,7 +64,6 @@
       set -g allow-passthrough on
       # copy to the local clipboard (OSC 52), if the terminal supports it
       set -g set-clipboard on
-      # copy mode keys
       bind -T copy-mode-vi v   send -X begin-selection
       bind -T copy-mode-vi C-v send -X rectangle-toggle
       bind -T copy-mode-vi y   send -X copy-selection-and-cancel
@@ -94,7 +91,6 @@
     };
   };
 
-  # Ghostty: desktops only
   programs.ghostty = lib.mkIf osConfig.services.desktopManager.gnome.enable {
     enable = true;
     settings = {
@@ -111,7 +107,7 @@
     };
   };
 
-  # SSH Client Aliases (Tailscale MagicDNS)
+  # Bare host names resolve through Tailscale MagicDNS.
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;

@@ -4,11 +4,7 @@
   ...
 }:
 
-# Desktop Modules:
-#   For computers without touchpads and built-in monitors
-
 {
-  # Gnome
   services.xserver.enable = true;
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
@@ -17,9 +13,7 @@
     variant = "";
   };
 
-  # keyd 
-  #        caps -> escape 
-  #   alt+prtsc -> flameshot
+  # keyd runs command() as root, so systemd-run starts flameshot in alice's session.
   services.keyd = {
     enable = true;
     keyboards = {
@@ -40,10 +34,8 @@
     };
   };
 
-  # Printing
   services.printing.enable = true;
 
-  # Audio
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -53,10 +45,11 @@
     pulse.enable = true;
   };
 
-  # ...Other
   services.flatpak.enable = true;
   gtk.iconCache.enable = true;
 
+  # DoH asks a public resolver, gets the WAN IP and hangs on the NAT hairpin.
+  #   Vault: homelab/networking/DNS-ROUTING.md.
   programs.firefox = {
     enable = true;
     policies.DNSOverHTTPS = {

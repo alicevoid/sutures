@@ -271,7 +271,7 @@
     };
   };
 
-  # Nightly decode check of new library files (partial and zero-filled files slipped in before).
+  # Nightly decode check of new library files, to catch partial and zero-filled files.
   #   ctime, not mtime: an import's hard link updates ctime. A bad file fails the unit, so it mails.
   systemd.services.media-check = {
     description = "Check new files in /data/media/watch for read and decode errors";

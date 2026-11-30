@@ -3,10 +3,8 @@
   programs.nixvim.colorschemes.catppuccin.enable = true;
   programs.nixvim.plugins = {
 
-    # Icons 
     web-devicons.enable = true;
 
-    # Statusline
     lualine = {
       enable = true;
       settings.options = {
@@ -16,7 +14,6 @@
       };
     };
 
-    # Buffer / tab line
     bufferline = {
       enable = true;
       settings.options = {
@@ -33,13 +30,11 @@
       };
     };
 
-    # Dashboard
     alpha = {
       enable = true;
       theme = "dashboard";
     };
 
-    # File explorer
     nvim-tree = {
       enable = true;
       settings = {
@@ -53,7 +48,6 @@
       };
     };
 
-    # Indent guides
     indent-blankline = {
       enable = true;
       settings = {
@@ -62,7 +56,6 @@
       };
     };
 
-    # Git decorations in the sign column
     gitsigns = {
       enable = true;
       settings.signs = {
@@ -75,7 +68,6 @@
       };
     };
 
-    # Keybinding hints popup
     which-key = {
       enable = true;
       settings.spec = [
@@ -93,22 +85,18 @@
       ];
     };
 
-    # Auto-close brackets/quotes
     nvim-autopairs = {
       enable = true;
       settings.check_ts = true;
     };
 
-    # gcc / gc comment toggling
     comment.enable = true;
 
-    # Fuzzy finder
     telescope = {
       enable = true;
       extensions.fzf-native.enable = true;
     };
 
-    # Syntax highlighting & more
     treesitter = {
       enable = true;
       settings = {
@@ -118,20 +106,17 @@
       };
     };
 
-    # Snippets
     friendly-snippets.enable = true;
     luasnip = {
       enable = true;
       fromVscode = [ { } ];
     };
 
-    # Completion sources
     cmp-nvim-lsp.enable = true;
     cmp-buffer.enable = true;
     cmp-path.enable = true;
     cmp_luasnip.enable = true;
 
-    # Completion engine
     cmp = {
       enable = true;
       settings = {
@@ -154,7 +139,7 @@
       };
     };
 
-    # LSP: nixvim automatically provides each server's binary
+    # nixvim installs each server's binary. Formatters and linters go in extraPackages (default.nix).
     lsp = {
       enable = true;
       keymaps = {
@@ -184,13 +169,11 @@
       };
     };
 
-    # Linting
     lint = {
       enable = true;
       lintersByFt.python = [ "ruff" ];
     };
 
-    # Terminal
     toggleterm = {
       enable = true;
       settings = {
@@ -200,7 +183,6 @@
       };
     };
 
-    # Formatting
     conform-nvim = {
       enable = true;
       settings.formatters_by_ft = {

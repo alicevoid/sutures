@@ -1,11 +1,10 @@
 { pkgs, ... }:
 
 # Home Assistant: bare metal on ephara, state in /var/lib/hass (NVMe)
-#   Restored from the Docker backup (HA 2026.4.4, 2026-10-21). Routed as ha.pvc.tools via pharika's Gateway.
+#   Routed as ha.pvc.tools via pharika's Gateway.
 #   NOTE: "add-ons" need the HAOS Supervisor, so each one is its own NixOS service here.
 
 let
-  # Our own themes, kept in the repo (hass/themes/*.yaml)
   localThemes = pkgs.runCommand "hass-local-themes" { passthru.isHomeAssistantTheme = true; } ''
     mkdir -p $out/themes
     cp ${./hass/themes}/*.yaml $out/themes/
@@ -83,8 +82,7 @@ in
       localThemes # slate
     ];
 
-    # configuration.yaml, translated from the restored one
-    #   NOTE: UI-made automations, scenes and scripts still live in their yaml files in /var/lib/hass
+    # configuration.yaml. UI-made automations, scenes and scripts stay in their yaml files in /var/lib/hass.
     config = {
       default_config = { };
 
@@ -93,13 +91,13 @@ in
       scene = "!include scenes.yaml";
 
       # NOTE: no `http:` block. Since HA 2026.10 it lives in the UI (Settings > System > Network).
-      #   The old block (use_x_forwarded_for, trusted_proxies 127.0.0.1 + 10.0.0.0/8) was imported on first boot.
+      #   Set there: use_x_forwarded_for, trusted_proxies 127.0.0.1 and 10.0.0.0/8.
     };
   };
 
   # Matter controller for HA (ws://localhost:5580)
   #   Devices are shared in from Google Home (Matter multi-admin)
-  #   NOTE: matterjs, not python matter-server: 8.1.2 dies at startup parsing a DCL cert (2026-10-23)
+  #   NOTE: matterjs, not python matter-server: 8.1.2 dies at startup parsing a DCL cert
   services.matterjs-server = {
     enable = true;
     extraArgs = [ "--primary-interface=br0" ]; # link-local IPv6 for Matter/Thread (br0 holds the LAN, see configuration.nix)
