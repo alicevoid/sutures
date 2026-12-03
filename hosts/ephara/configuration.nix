@@ -155,6 +155,10 @@
     '';
   };
   services.nfs.settings.nfsd.vers3 = false;
+  # No NFSv4 delegations. A client's delegation makes a local non-blocking open() here fail
+  #   with EAGAIN until it is recalled: nginx served 500s for newspaper pages written from
+  #   athreos (2026-12-03). nfsd delegations are file leases, so with leases off it grants none.
+  boot.kernel.sysctl."fs.leases-enable" = 0;
   # statd still starts; a fixed port keeps it out of the ephemeral range the firewall opens.
   services.nfs.server.statdPort = 4000;
   # Export only when the pool is mounted, never the empty folders on the root fs.
