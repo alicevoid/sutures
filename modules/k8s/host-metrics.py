@@ -41,7 +41,9 @@ def smart(lines: list[str]) -> None:
         if "smart_status" not in d and "model_name" not in d:
             lines.append(f"smart_read_failed{disk} 1")
             continue
-        kind = "nvme" if dev.get("type") == "nvme" else ("hdd" if d.get("rotation_rate", 0) else "ssd")
+        # Old drives may not report a rotation rate at all; only an explicit 0 means solid state.
+        rate = d.get("rotation_rate")
+        kind = "nvme" if dev.get("type") == "nvme" else "ssd" if rate == 0 else "hdd" if rate else "unknown"
         lines.append(f"smart_info{label(disk=os.path.basename(name), model=d.get('model_name', ''), kind=kind)} 1")
         lines.append(f"smart_capacity_bytes{disk} {d.get('user_capacity', {}).get('bytes', 0)}")
         if "smart_status" in d:
