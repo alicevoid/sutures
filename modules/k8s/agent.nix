@@ -4,7 +4,10 @@
 #   The join token (pharika's /var/lib/rancher/k3s/server/agent-token) comes from secrets/ephara.yaml.
 
 {
-  imports = [ ./node.nix ];
+  imports = [
+    ./node.nix
+    ./host-metrics.nix
+  ];
 
   sops.secrets.k3s-agent-token.sopsFile = ../../secrets/ephara.yaml;
 
