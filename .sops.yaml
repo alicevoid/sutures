@@ -1,5 +1,5 @@
 # Who can open which secrets file. Alice's key opens everything; each host opens only its own.
-#   Classical keys: the hosts' SSH host keys converted with ssh-to-age.
+#   Classical keys: the hosts' SSH host keys converted with ssh-to-age. Unused; remove in PQC-2026-12 chunk 8.
 #   Post-quantum keys (*-pq): /var/lib/sops-nix/key.txt on each host. Move: mindvirus homelab/security/PQC-2026-12.md
 #   After changing a key here: sops updatekeys <file>
 keys:
@@ -18,14 +18,14 @@ creation_rules:
   # shared by both servers (mail)
   - path_regex: secrets/hosts\.yaml$
     key_groups:
-      - age: [*alice, *pharika, *ephara]
+      - age: [*alice-pq, *pharika-pq, *ephara-pq]
   - path_regex: secrets/pharika\.yaml$
     key_groups:
-      - age: [*alice, *pharika]
+      - age: [*alice-pq, *pharika-pq]
   - path_regex: secrets/ephara\.yaml$
     key_groups:
-      - age: [*alice, *ephara]
+      - age: [*alice-pq, *ephara-pq]
   # Kubernetes Secrets, applied by pharika
   - path_regex: secrets/cluster/.*$
     key_groups:
-      - age: [*alice, *pharika]
+      - age: [*alice-pq, *pharika-pq]
