@@ -11,10 +11,11 @@ in
 {
   systemd.services.paper-daily = {
     description = "Newspaper daily run: one tick";
-    # bin/paper enters the repo's dev shell with nix; git pulls; the CUPS tools print and ask the printer.
+    # bin/paper enters the repo's dev shell with nix; git pulls over ssh; the CUPS tools print and ask the printer.
     path = [
       config.nix.package
       pkgs.git
+      pkgs.openssh
       pkgs.bash
       config.services.printing.package
     ];
