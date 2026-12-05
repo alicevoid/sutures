@@ -4,6 +4,7 @@
   imports = [
     ./hardware-configuration.nix
     ./homeassistant.nix
+    ./paper-daily.nix
   ];
 
   networking.hostName = "ephara";
