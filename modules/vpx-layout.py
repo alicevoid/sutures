@@ -1,4 +1,5 @@
 """Fit VPinballX.ini to one monitor, then exec the given command."""
+import json
 import os
 import re
 import socket
@@ -44,11 +45,11 @@ GRAPHICS = {
     "MaxTexDimension": 2048,
 }
 
-# Radeon 780M on the 1440p monitor. Results: mindvirus nixos/VPX-KUNOROS.md
-NATIVE_HOSTS = {"kunorOS"}
 NATIVE = {"FXAA": 1, "Sharpen": 1}
 LIGHT = {"PFReflection": 3, "DisableAO": 1, "MaxTexDimension": 2048}
+# Radeon 780M on the 1440p monitor. Results: mindvirus nixos/VPX-KUNOROS.md
 # slug: (fraction of native resolution, extra settings)
+MONITOR_HOSTS = {"kunorOS"}
 MONITOR_TABLES = {
     "addams-family": (0.9, LIGHT),
     "eight-ball-deluxe": (0.9, {"MaxTexDimension": 2048}),
@@ -63,9 +64,23 @@ MONITOR_TABLES = {
     "x-men": (0.8, LIGHT),
 }
 
+# Calibration levels, best picture first: (fraction of native resolution, settings).
+# Each level sets every key, because a host preset can hold other values.
+FULL = {"MSAASamples": 1, "FXAA": 1, "Sharpen": 1, "SSRefl": 0,
+        "PFReflection": 4, "DisableAO": 0, "MaxTexDimension": 0}
+LEVELS = [
+    (1, FULL),
+    (1, {**FULL, **LIGHT}),
+    (0.8, {**FULL, **LIGHT}),
+    (0.8, {**FULL, **LIGHT, "FXAA": 0, "Sharpen": 0, "PFReflection": 1}),
+]
+
 STATE = Path(os.environ.get("PINBALL_STATE_DIR")
              or Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "pinball")
 INI = Path.home() / ".vpinball/VPinballX.ini"
+CALIBRATION = Path(os.environ.get("XDG_STATE_HOME")
+                   or Path.home() / ".local/state") / "pinball/calibration.json"
+INTERNAL = ("eDP", "LVDS", "DSI")
 
 
 def monitors():
@@ -73,9 +88,9 @@ def monitors():
     mons = []
     for m in re.finditer(r"^(\S+) connected (primary )?(\d+)x(\d+)\+(\d+)\+(\d+).*\n((?: .*\n)*)", out, re.M):
         name, prim, w, h, x, y, modes = m.groups()
-        native = re.search(r"^ +\d+x(\d+) .*\+", modes, re.M)
+        native = re.search(r"^ +(\d+x\d+) .*\+", modes, re.M)
         mons.append((name, int(x), int(y), int(w), int(h), bool(prim),
-                     int(native[1]) if native else int(h)))
+                     native[1] if native else f"{w}x{h}"))
     return mons
 
 
@@ -83,7 +98,7 @@ def pick(mons):
     forced = os.environ.get("VPX_LAYOUT_OUTPUT")
     if forced:
         return next(m for m in mons if m[0] == forced)
-    external = [m for m in mons if not m[0].startswith(("eDP", "LVDS", "DSI"))]
+    external = [m for m in mons if not m[0].startswith(INTERNAL)]
     return (external or mons)[0]
 
 
@@ -136,21 +151,44 @@ def place(overlays, s, ox, oy, w):
     return values
 
 
+def screen_key(chosen):
+    # Connector names change between ports, so they cannot be the key.
+    kind = "internal" if chosen[0].startswith(INTERNAL) else "external"
+    return f"{kind} {chosen[-1]}"
+
+
+def load_calibration():
+    try:
+        return json.loads(CALIBRATION.read_text())
+    except FileNotFoundError:
+        return {}
+
+
 def graphics(chosen):
-    """Return the global render settings and the per-table ones."""
+    """Return the global render settings and the built-in per-table ones."""
     host = socket.gethostname()
     if host in GRAPHICS_HOSTS:
         return GRAPHICS, {}
-    if host not in NATIVE_HOSTS:
-        return {}, {}
-    name, *_, h, _, native_h = chosen
-    # Xwayland can report more pixels than the panel has.
-    scale = min(1, native_h / h)
+    scale = native_scale(chosen)
     base = {**NATIVE, "AAFactor": round(scale, 3)}
-    if name.startswith("eDP"):
+    if host not in MONITOR_HOSTS or chosen[0].startswith(INTERNAL):
         return base, {}
     return base, {slug: {**extra, "AAFactor": round(scale * part, 3)}
                   for slug, (part, extra) in MONITOR_TABLES.items()}
+
+
+def native_scale(chosen):
+    # Xwayland can report more pixels than the panel has.
+    return min(1, int(chosen[-1].split("x")[1]) / chosen[4])
+
+
+def calibrated(chosen, saved):
+    scale = native_scale(chosen)
+    out = {}
+    for slug, entry in saved.get(screen_key(chosen), {}).items():
+        part, settings = LEVELS[entry["level"]]
+        out[slug] = {**settings, "AAFactor": round(scale * part, 3)}
+    return out
 
 
 def main():
@@ -160,6 +198,9 @@ def main():
     s = min(h / REF_H, (w / 2 - CLEAR * h) / SIDE)
     values = place(OVERLAYS, s, ox, oy, w)
     base, per_table = graphics(chosen)
+    saved = load_calibration()
+    per_table = {**per_table, **calibrated(chosen, saved)}
+    ever_calibrated = {slug for tables in saved.values() for slug in tables}
 
     if INI.exists():
         # Copied read-only from the store.
@@ -174,12 +215,13 @@ def main():
     # A table's first launch still uses its own geometry.
     for table_ini in STATE.glob("*/*.ini"):
         drop_keys(table_ini, MANAGED)
-        if socket.gethostname() in NATIVE_HOSTS:
+        if socket.gethostname() not in GRAPHICS_HOSTS or table_ini.parent.name in ever_calibrated:
             # Fathom ships AAFactor = 1.
             drop_keys(table_ini, {k.lower() for k in GRAPHICS})
     for slug, values in per_table.items():
-        for vpx in (STATE / slug).glob("*.vpx"):
-            table_ini = vpx.with_suffix(".ini")
+        folder = STATE / slug
+        # vpx-calibrate.py can place the ini before the first launch copies the .vpx.
+        for table_ini in {p.with_suffix(".ini") for p in folder.glob("*.*") if p.suffix in (".vpx", ".ini")}:
             table_ini.touch()
             set_keys(table_ini, "Player", values)
     for slug, overlays in TABLE_OVERLAYS.items():
