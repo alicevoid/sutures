@@ -6,6 +6,8 @@
 
 {
   imports = [
+    ./agents-browser.nix
+    ./artcraft.nix
     ./desktop.nix
     ./pinball.nix
   ];
